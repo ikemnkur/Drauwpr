@@ -302,6 +302,24 @@ async function ensureDropDiscountsColumn(db) {
   }
 }
 
+async function ensureDropBuyPriceColumn(db) {
+  try {
+    const [cols] = await db.query(
+      `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE()
+         AND TABLE_NAME = 'drops'
+         AND COLUMN_NAME = 'buyPrice'`
+    );
+
+    if (!cols?.length) {
+      await db.query('ALTER TABLE drops ADD COLUMN buyPrice INT NULL AFTER basePrice');
+    }
+  } catch (err) {
+    if (err && (err.code === 'ER_NO_SUCH_TABLE' || err.errno === 1146)) return;
+    throw err;
+  }
+}
+
 async function ensurePostFlagsTable(db) {
   await db.query(`
     CREATE TABLE IF NOT EXISTS dropFlags (
@@ -718,6 +736,9 @@ module.exports = function drauwperRoutes(server, pool, authenticateToken, PROXY 
   });
   ensureDropDiscountsColumn(pool).catch((err) => {
     console.warn('⚠️ Failed to ensure drops discount controls:', err.message || err);
+  });
+  ensureDropBuyPriceColumn(pool).catch((err) => {
+    console.warn('⚠️ Failed to ensure drops buyPrice column:', err.message || err);
   });
 
   const UNVERIFIED_INTERACTION_LIMIT = 5;
@@ -1234,7 +1255,7 @@ module.exports = function drauwperRoutes(server, pool, authenticateToken, PROXY 
       const userId = req.user.id;
       const {
         title, description, fileType, tags, mature,
-        goalAmount, basePrice,
+        goalAmount, basePrice, buyPrice,
         scheduledDropTime, expiresAt,
         trailerUrl, thumbnailUrl,
         sensitivity, decayConstant,
@@ -1266,14 +1287,14 @@ module.exports = function drauwperRoutes(server, pool, authenticateToken, PROXY 
       await pool.query(
         `INSERT INTO drops
          (id, creatorId, title, description, fileType, tags,
-          goalAmount, basePrice, scheduledDropTime, expiresAt,
+          goalAmount, basePrice, buyPrice, scheduledDropTime, expiresAt,
           expiry_behaviour, expiry_threshold, fusetime,
           trailerUrl, thumbnailUrl, status, mature)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           dropId, userId, title, description || '',
           fileType || 'other', JSON.stringify(tags || []),
-          +goalAmount, +(basePrice || 0),
+          +goalAmount, +(basePrice || 0), (buyPrice != null && buyPrice !== '') ? +buyPrice : null,
           new Date(scheduledDropTime), new Date(expiresAt),
           behaviour, threshold,
           fuseTimeMs,
@@ -1312,7 +1333,7 @@ module.exports = function drauwperRoutes(server, pool, authenticateToken, PROXY 
       }
 
       const allowed = [
-        'title', 'description', 'fileType', 'goalAmount', 'basePrice',
+        'title', 'description', 'fileType', 'goalAmount', 'basePrice', 'buyPrice',
         'scheduledDropTime', 'expiresAt', 'trailerUrl', 'thumbnailUrl',
         'sensitivity', 'decayConstant', 'status', 'isPublic', 'tags',
       ];
@@ -2004,7 +2025,7 @@ module.exports = function drauwperRoutes(server, pool, authenticateToken, PROXY 
       } catch (_) { }
 
       const [[drop]] = await pool.query(
-        `SELECT id, creatorId, basePrice, goalAmount, actualDropTime, totalDownloads,
+        `SELECT id, creatorId, basePrice, buyPrice, goalAmount, actualDropTime, totalDownloads,
                 status, discountsDisabled
          FROM drops WHERE id = ?`,
         [dropId]
@@ -2053,8 +2074,9 @@ module.exports = function drauwperRoutes(server, pool, authenticateToken, PROXY 
       }
 
       // Calculate preview for users who haven't downloaded yet
-      const basePrice = drop.basePrice;
-      const discountsDisabled = Number(drop.discountsDisabled || 0) === 1;
+      const isExpired = drop.status === 'expired';
+      const basePrice = isExpired ? (drop.buyPrice ?? drop.basePrice) : drop.basePrice;
+      const discountsDisabled = Number(drop.discountsDisabled || 0) === 1 || isExpired;
       const pricing = discountsDisabled
         ? {
           contributorDiscountPct: 0,
@@ -2105,7 +2127,7 @@ module.exports = function drauwperRoutes(server, pool, authenticateToken, PROXY 
         `SELECT creatorId, filePath, originalFileName, status FROM drops WHERE id = ?`, [dropId]
       );
       if (!drop) return res.status(404).json({ error: 'Drop not found' });
-      if (drop.status !== 'dropped') return res.status(400).json({ error: 'Drop not yet released' });
+      if (drop.status !== 'dropped' && drop.status !== 'expired') return res.status(400).json({ error: 'Drop not yet released' });
       if (!drop.filePath) return res.status(404).json({ error: 'No file attached to this drop yet' });
 
       if (drop.creatorId !== userId) {
@@ -2151,7 +2173,7 @@ module.exports = function drauwperRoutes(server, pool, authenticateToken, PROXY 
 
       const [[drop]] = await conn.query('SELECT * FROM drops WHERE id = ? FOR UPDATE', [dropId]);
       if (!drop) { await conn.rollback(); return res.status(404).json({ error: 'Drop not found' }); }
-      if (drop.status !== 'dropped') {
+      if (drop.status !== 'dropped' && drop.status !== 'expired') {
         await conn.rollback();
         return res.status(400).json({ error: 'This drop has not been released yet' });
       }
@@ -2165,9 +2187,10 @@ module.exports = function drauwperRoutes(server, pool, authenticateToken, PROXY 
         return res.json({ message: 'Already downloaded', filePath: drop.filePath });
       }
 
-      // Calculate price with discounts
-      let price = drop.basePrice;
-      const discountsDisabled = Number(drop.discountsDisabled || 0) === 1;
+      // Calculate price with discounts — expired drops pay the buy price, no discounts
+      const isExpired = drop.status === 'expired';
+      let price = isExpired ? (drop.buyPrice ?? drop.basePrice) : drop.basePrice;
+      const discountsDisabled = Number(drop.discountsDisabled || 0) === 1 || isExpired;
 
       // Contributor discount + time + volume discount from unified pricing model
       const [[contrib]] = await conn.query(
@@ -2179,7 +2202,7 @@ module.exports = function drauwperRoutes(server, pool, authenticateToken, PROXY 
           contributorDiscountPct: 0,
           timeDecayDiscountPct: 0,
           volumeDecayDiscountPct: 0,
-          finalPrice: Math.max(0, Math.floor(Number(drop.basePrice) || 0)),
+          finalPrice: Math.max(0, Math.floor(Number(price) || 0)),
         }
         : computeDownloadPricing({
           basePrice: drop.basePrice,

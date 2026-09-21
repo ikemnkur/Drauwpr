@@ -123,10 +123,10 @@ export default function Landing() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
-              to="/register"
+              to="/explore"
               className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold text-lg px-8 py-4 rounded-xl transition shadow-xl shadow-orange-500/25"
             >
-              Start Burning <ArrowRight className="w-5 h-5" />
+              Explore <ArrowRight className="w-5 h-5" />
             </Link>
 
              <Link
@@ -137,10 +137,10 @@ export default function Landing() {
             </Link>
 
             <Link
-              to="/login"
+              to="/register"
               className="flex items-center gap-2 border border-[#35354d] hover:border-orange-500/50 text-[#e2e8f0] font-semibold text-lg px-8 py-4 rounded-xl transition"
             >
-              Sign In
+              Sign up
             </Link>
           </div>
         </div>

@@ -35,6 +35,7 @@ CREATE TABLE `drops` (
 
   -- Post-drop pricing
   `basePrice` int NOT NULL DEFAULT 0 COMMENT 'Credits charged after drop for download',
+  `buyPrice` int DEFAULT NULL COMMENT 'Credits to instantly buy and skip crowd funding',
 
   -- Stats
   `totalDownloads` int NOT NULL DEFAULT 0,

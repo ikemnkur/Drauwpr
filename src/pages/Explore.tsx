@@ -47,6 +47,7 @@ function DropCard({ drop, badge }: { drop: Drop; badge?: string }) {
   const goalPct = Math.min((drop.currentContributions / drop.goalAmount) * 100, 100);
   const linkTo = drop.status === 'dropped' ? `/drop/${drop.id}/download` : `/drop/${drop.id}`;
   const thumbnailSrc = drop.thumbnailUrl || `https://picsum.photos/seed/${drop.id}/400/200`;
+  const shouldBlur = Boolean(drop.mature);
 
   return (
     <Link
@@ -63,9 +64,9 @@ function DropCard({ drop, badge }: { drop: Drop; badge?: string }) {
         <img
           src={thumbnailSrc}
           alt={drop.title}
-          className={`w-full h-full object-cover transition-transform duration-300 ${drop.mature ? 'scale-110 blur-lg' : ''}`}
+          className={`w-full h-full object-cover transition-transform duration-300 ${shouldBlur ? 'scale-110 blur-lg' : ''}`}
         />
-        {drop.mature && (
+        {shouldBlur && (
           <>
             <div className="absolute inset-0 bg-black/45 backdrop-blur-[1px]" />
             <span className="absolute top-3 left-3 bg-red-500 text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded-full z-10">
@@ -283,6 +284,7 @@ export default function Explore() {
   const [profileSearchResults, setProfileSearchResults] = useState<CreatorPreview[]>([]);
   const [profileSearchLoading, setProfileSearchLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<ExploreTabId>('recommended');
+  const [showExplicit, setShowExplicit] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showInstallPrompt, setShowInstallPrompt] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
@@ -611,8 +613,8 @@ export default function Explore() {
   }, [search, searchTab]);
 
   const visibleDrops = useMemo(
-    () => drops.filter((d) => d.isPublic && !['removed', 'draft', 'hidden'].includes(d.status)),
-    [drops]
+    () => drops.filter((d) => d.isPublic && !['removed', 'draft', 'hidden'].includes(d.status) && (showExplicit || !d.mature)),
+    [drops, showExplicit]
   );
 
   const recommended = useMemo(() => {
@@ -656,17 +658,17 @@ export default function Explore() {
   }, [favoriteDrops, followedCreatorIds, user?.id, visibleDrops]);
 
   const featuredSlides = useMemo(
-    () => featured.filter((drop) => !drop.mature).slice(0, 10),
-    [featured]
+    () => featured.filter((drop) => showExplicit || !drop.mature).slice(0, 10),
+    [featured, showExplicit]
   );
 
   const hottestSlides = useMemo(() => {
     const source = hottest.length ? hottest : visibleDrops;
     return [...source]
-      .filter((drop) => !drop.mature)
+      .filter((drop) => showExplicit || !drop.mature)
       .sort((a, b) => b.currentContributions - a.currentContributions || b.contributorCount - a.contributorCount || b.burnRate - a.burnRate)
       .slice(0, 10);
-  }, [hottest, visibleDrops]);
+  }, [hottest, visibleDrops, showExplicit]);
 
   const latestSlides = useMemo(
     () => [...visibleDrops].sort((a, b) => b.createdAt - a.createdAt).slice(0, 10),
@@ -697,27 +699,28 @@ export default function Explore() {
   }, [drops]);
 
   const filteredDrops = useMemo(() => {
+    const explicitFiltered = drops.filter((d) => showExplicit || !d.mature);
     const q = search.trim().toLowerCase();
-    if (!q) return drops;
+    if (!q) return explicitFiltered;
 
     const mode = q[0];
     const term = (mode === '@' || mode === '#') ? q.slice(1).trim() : q;
-    if (!term) return drops;
+    if (!term) return explicitFiltered;
 
     if (mode === '@') {
-      return drops.filter((d) => (d.creatorName ?? '').toLowerCase().includes(term));
+      return explicitFiltered.filter((d) => (d.creatorName ?? '').toLowerCase().includes(term));
     }
 
     if (mode === '#') {
-      return drops.filter((d) => d.tags.some((tag) => tag.toLowerCase().replace(/^#/, '').includes(term)));
+      return explicitFiltered.filter((d) => d.tags.some((tag) => tag.toLowerCase().replace(/^#/, '').includes(term)));
     }
 
-    return drops.filter((d) =>
+    return explicitFiltered.filter((d) =>
       d.title.toLowerCase().includes(term) ||
       d.tags.some((tag) => tag.toLowerCase().replace(/^#/, '').includes(term)) ||
       (d.creatorName ?? '').toLowerCase().includes(term)
     );
-  }, [drops, search]);
+  }, [drops, search, showExplicit]);
 
   const profilesToDisplay = search.trim() ? profileSearchResults : creators;
 
@@ -888,6 +891,14 @@ export default function Explore() {
               }`}
           >
             <Users className="w-3.5 h-3.5" /> Users
+          </button>
+          {/* Toggle between normal and explicit drops and profiles */}
+          <button
+            onClick={() => setShowExplicit((prev) => !prev)}
+            className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full transition ${showExplicit ? 'bg-brand text-white' : 'bg-surface-2 text-text-muted hover:text-text'
+              }`}
+          >
+            {showExplicit ? 'Showing Explicit' : 'Show Explicit'}
           </button>
         </div>
       </div>

@@ -30,29 +30,7 @@ const highlights = [
 export default function Demo() {
   return (
     <div className="min-h-screen bg-[#111827] text-[#e2e8f0]">
-      {/* Nav */}
-      <nav className="sticky top-0 z-50 bg-[#111827]/90 backdrop-blur border-b border-[#35354d]">
-        <div className="max-w-6xl mx-auto flex items-center justify-between px-6 py-4">
-          <Link to="/" className="flex items-center gap-2 text-orange-500 font-bold text-xl">
-            <Flame className="w-6 h-6" />
-            Drauwper
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link
-              to="/login"
-              className="text-sm text-[#94a3b8] hover:text-white transition"
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/register"
-              className="bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition shadow-lg shadow-orange-500/20"
-            >
-              Get Started
-            </Link>
-          </div>
-        </div>
-      </nav>
+      
 
       {/* Hero */}
       <section className="relative overflow-hidden">

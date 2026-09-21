@@ -28,6 +28,7 @@ export interface Drop {
   sensitivity: number;          // tunable constant
   decayConstant: number;        // k — momentum decay rate
   basePrice: number;            // credits for post-drop purchase
+  buyPrice?: number | null;     // credits to instantly buy and skip crowd funding
   dailyPriceDecayPct?: number;  // legacy field (deprecated)
   volumeDecayStep?: number;     // legacy field (deprecated)
   volumeDecayPct?: number;      // legacy field (deprecated)

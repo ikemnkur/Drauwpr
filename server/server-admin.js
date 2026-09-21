@@ -1005,6 +1005,355 @@ module.exports = function createAdminRouter(deps = {}) {
     res.json({ ok: true });
   });
 
+  // ── Overview API (frontend admin dashboard) ──
+  router.get('/api/overview', async (req, res) => {
+    try {
+      const uptime = process.uptime();
+      const up = {
+        d: Math.floor(uptime / 86400),
+        h: Math.floor((uptime % 86400) / 3600),
+        m: Math.floor((uptime % 3600) / 60),
+        s: Math.floor(uptime % 60),
+      };
+      const mem = process.memoryUsage();
+
+      const a = analytics || {
+        visitors: new Set(),
+        users: new Set(),
+        totalRequests: 0,
+        dataTx: 0,
+        dataRx: 0,
+        endpointCalls: {},
+      };
+
+      const topEndpoints = Object.entries(a.endpointCalls || {})
+        .sort((x, y) => Number(y[1] || 0) - Number(x[1] || 0))
+        .slice(0, 20)
+        .map(([endpoint, count]) => ({ endpoint, count: Number(count || 0) }));
+
+      let db = {
+        status: 'not_configured',
+        message: 'Not configured',
+      };
+
+      try {
+        await knex.raw('SELECT 1');
+        db = {
+          status: 'connected',
+          message: 'Connected',
+          host: dbConfig.host || 'localhost',
+          port: dbConfig.port || 3306,
+          database: dbConfig.database || null,
+        };
+      } catch (dbErr) {
+        db = {
+          status: 'error',
+          message: dbErr?.message || 'Database check failed',
+          host: dbConfig.host || 'localhost',
+          port: dbConfig.port || 3306,
+          database: dbConfig.database || null,
+        };
+      }
+
+      res.json({
+        ok: true,
+        uptime: {
+          seconds: Math.floor(uptime),
+          pretty: `${up.d}d ${up.h}h ${up.m}m ${up.s}s`,
+          ...up,
+        },
+        memory: {
+          rss: mem.rss,
+          heapUsed: mem.heapUsed,
+          heapTotal: mem.heapTotal,
+          external: mem.external,
+        },
+        analytics: {
+          visitors: a.visitors?.size || 0,
+          users: a.users?.size || 0,
+          totalRequests: Number(a.totalRequests || 0),
+          dataTx: Number(a.dataTx || 0),
+          dataRx: Number(a.dataRx || 0),
+          topEndpoints,
+        },
+        process: {
+          pid: process.pid,
+          node: process.version,
+          platform: process.platform,
+          arch: process.arch,
+          env: process.env.NODE_ENV || 'development',
+        },
+        db,
+        now: new Date().toISOString(),
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err?.message || 'Failed to load admin overview' });
+    }
+  });
+
+  router.get('/api/moderation/summary', async (req, res) => {
+    try {
+      await Promise.all([ensureFeedbackTable(), ensureReportsTable()]);
+
+      const [reportRowsRaw, feedbackRows, bannedUsers] = await Promise.all([
+        knex.raw(`
+          SELECT
+            r.id,
+            r.reporterId,
+            reporter.username AS reporterUsername,
+            r.targetType,
+            r.targetId,
+            target.username AS targetUsername,
+            target.email AS targetEmail,
+            target.isBanned AS targetIsBanned,
+            target.banReason AS targetBanReason,
+            r.type,
+            r.description,
+            r.status,
+            r.moderatorNote,
+            r.created_at
+          FROM reports r
+          LEFT JOIN userData reporter ON reporter.id = r.reporterId
+          LEFT JOIN userData target ON r.targetType = 'user' AND target.id = r.targetId
+          ORDER BY FIELD(r.status, 'pending', 'reviewed', 'resolved', 'dismissed'), r.created_at DESC
+          LIMIT 100
+        `),
+        knex('feedback').select('*').orderBy('created_at', 'desc').limit(100),
+        knex('userData')
+          .select('id', 'username', 'email', 'banReason', 'banDate', 'banDuration')
+          .where('isBanned', 1)
+          .orderBy('banDate', 'desc')
+          .limit(50),
+      ]);
+
+      const reports = Array.isArray(reportRowsRaw?.[0]) ? reportRowsRaw[0] : reportRowsRaw?.rows || [];
+      const unresolvedReports = reports.filter((row) => ['pending', 'reviewed'].includes(String(row.status || ''))).length;
+
+      res.json({
+        ok: true,
+        counts: {
+          unresolvedReports,
+          feedback: feedbackRows.length,
+          bannedUsers: bannedUsers.length,
+        },
+        reports,
+        feedback: feedbackRows,
+        bannedUsers,
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err?.message || 'Failed to load moderation summary' });
+    }
+  });
+
+  router.get('/api/review/verifications/list', async (req, res) => {
+    try {
+      await ensureVerificationReviewColumns();
+      const statusFilter = String(req.query.status || 'pending').trim();
+
+      const rows = await knex('userData')
+        .select(
+          'id',
+          'username',
+          'email',
+          'firstName',
+          'lastName',
+          'phoneNumber',
+          'birthDate',
+          'credits',
+          'accountType',
+          'createdAt',
+          'updatedAt',
+          'verification',
+          'verificationFacePath',
+          'verificationIdPath',
+          'verificationDocsStatus',
+          'verificationDocsNotes',
+          'verificationDocsReviewedAt',
+          'verificationDocsReviewedBy'
+        )
+        .where((builder) => {
+          builder
+            .whereNotNull('verificationFacePath')
+            .orWhereNotNull('verificationIdPath')
+            .orWhere('verification', 'pending')
+            .orWhereNotNull('verificationDocsStatus');
+        })
+        .orderBy('updatedAt', 'desc')
+        .orderBy('createdAt', 'desc');
+
+      const items = rows
+        .map((row) => {
+          const assets = getVerificationAssets(row);
+          const docsStatus = row.verificationDocsStatus || (row.verification === 'pending' ? 'pending' : 'submitted');
+          return {
+            ...row,
+            verificationDocsStatus: docsStatus,
+            facePath: assets.facePath || null,
+            idPath: assets.idPath || null,
+          };
+        })
+        .filter((row) => (statusFilter === 'all' ? true : String(row.verificationDocsStatus) === statusFilter));
+
+      res.json({ ok: true, status: statusFilter, total: items.length, items });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err?.message || 'Failed to load verification submissions' });
+    }
+  });
+
+  router.get('/api/review/promos/list', async (req, res) => {
+    try {
+      await ensurePromoSubmissionsTable();
+      const status = String(req.query.status || 'pending');
+      let q = knex('promoSubmissions').select('*');
+      if (status !== 'all') q = q.where('status', status);
+      const rows = await q.orderBy('created_at', 'desc').limit(100);
+      const all = await knex('promoSubmissions').select('status');
+
+      const counts = {
+        total: all.length,
+        pending: all.filter((r) => String(r.status || '') === 'pending').length,
+        approved: all.filter((r) => String(r.status || '') === 'approved').length,
+        hold: all.filter((r) => String(r.status || '') === 'hold').length,
+        rejected: all.filter((r) => String(r.status || '') === 'rejected').length,
+      };
+
+      res.json({ ok: true, status, counts, items: rows });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err?.message || 'Failed to load promo submissions' });
+    }
+  });
+
+  router.get('/api/review/drops/list', async (req, res) => {
+    try {
+      const statusFilter = String(req.query.status || '').trim();
+      const typeFilter = String(req.query.type || '').trim();
+      const search = String(req.query.search || '').trim();
+      const sortBy = ['created_at', 'title', 'currentContributions', 'contributorCount'].includes(String(req.query.sort || ''))
+        ? String(req.query.sort)
+        : 'created_at';
+      const sortDir = String(req.query.dir || '').toLowerCase() === 'asc' ? 'asc' : 'desc';
+      const limit = Math.min(Math.max(parseInt(String(req.query.limit || '25'), 10) || 25, 5), 100);
+      const page = Math.max(parseInt(String(req.query.page || '1'), 10) || 1, 1);
+      const offset = (page - 1) * limit;
+
+      const buildBase = () => {
+        let q = knex('drops').leftJoin('userData', 'drops.creatorId', 'userData.id');
+        if (statusFilter) q = q.where('drops.status', statusFilter);
+        if (typeFilter) q = q.where('drops.fileType', typeFilter);
+        if (search) {
+          q = q.where((builder) => {
+            builder
+              .where('drops.title', 'like', `%${search}%`)
+              .orWhere('userData.username', 'like', `%${search}%`)
+              .orWhere('drops.id', 'like', `%${search}%`);
+          });
+        }
+        return q;
+      };
+
+      const [{ total }] = await buildBase().count('drops.id as total');
+      const items = await buildBase()
+        .select(
+          'drops.id',
+          'drops.title',
+          'drops.status',
+          'drops.fileType',
+          'drops.goalAmount',
+          'drops.currentContributions',
+          'drops.contributorCount',
+          'drops.created_at',
+          'drops.scheduledDropTime',
+          'drops.isPublic',
+          'userData.username as creatorName'
+        )
+        .orderBy(`drops.${sortBy}`, sortDir)
+        .limit(limit)
+        .offset(offset);
+
+      res.json({
+        ok: true,
+        filters: { status: statusFilter, type: typeFilter, search, sort: sortBy, dir: sortDir },
+        pagination: { page, limit, total: Number(total || 0) },
+        items,
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err?.message || 'Failed to load drops review list' });
+    }
+  });
+
+  router.get('/api/review/purchases/list', async (req, res) => {
+    try {
+      const status = String(req.query.status || '').trim();
+      const paymentMethod = String(req.query.paymentMethod || '').trim();
+
+      let q = knex('CreditPurchases').select('*');
+      if (status) q = q.where('status', status);
+      if (paymentMethod) q = q.where('paymentMethod', paymentMethod);
+
+      const rows = await q.orderBy('created_at', 'desc').limit(100);
+      const all = await knex('CreditPurchases').select('status', 'paymentMethod');
+      const counts = {
+        total: all.length,
+        processing: all.filter((r) => String(r.status || '') === 'processing').length,
+        completed: all.filter((r) => String(r.status || '') === 'completed').length,
+        failed: all.filter((r) => ['failed', 'refunded'].includes(String(r.status || ''))).length,
+      };
+
+      res.json({ ok: true, filters: { status, paymentMethod }, counts, items: rows });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err?.message || 'Failed to load purchases review list' });
+    }
+  });
+
+  router.get('/api/review/redeems/list', async (req, res) => {
+    try {
+      await ensureRedeemCreditsTable();
+      const status = String(req.query.status || '').trim();
+      let q = knex('redeemCredits').select('*');
+      if (status) q = q.where('status', status);
+      const rows = await q.orderBy([{ column: 'updated_at', order: 'desc' }, { column: 'created_at', order: 'desc' }]).limit(100);
+      const all = await knex('redeemCredits').select('status');
+
+      const counts = {
+        total: all.length,
+        pending: all.filter((r) => String(r.status || '') === 'pending').length,
+        processing: all.filter((r) => String(r.status || '') === 'processing').length,
+        completed: all.filter((r) => String(r.status || '') === 'completed').length,
+      };
+
+      res.json({ ok: true, status, counts, items: rows });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err?.message || 'Failed to load redeem review list' });
+    }
+  });
+
+  router.get('/api/review/subscriptions/list', async (req, res) => {
+    try {
+      await ensureSubscriptionsTable();
+      const status = String(req.query.status || '').trim();
+
+      let q = knex('subscriptions').select('*');
+      if (status) q = q.where('status', status);
+
+      const rows = await q
+        .orderBy([{ column: 'updated_at', order: 'desc' }, { column: 'created_at', order: 'desc' }])
+        .limit(100);
+
+      const all = await knex('subscriptions').select('status');
+      const counts = {
+        total: all.length,
+        active: all.filter((r) => String(r.status || '') === 'active').length,
+        trialing: all.filter((r) => String(r.status || '') === 'trialing').length,
+        incomplete: all.filter((r) => String(r.status || '') === 'incomplete').length,
+        canceled: all.filter((r) => ['canceled', 'canceling'].includes(String(r.status || ''))).length,
+      };
+
+      res.json({ ok: true, status, counts, items: rows });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err?.message || 'Failed to load subscriptions review list' });
+    }
+  });
+
   // ══════════════════════════════════════════════
   //  PAGE: Dashboard
   // ══════════════════════════════════════════════
@@ -1205,7 +1554,17 @@ module.exports = function createAdminRouter(deps = {}) {
     const limit = parseInt(req.query.limit) || 100;
     let filtered = logStore.entries;
     if (type !== 'all') filtered = filtered.filter(l => l.type === type);
-    res.json({ total: filtered.length, logs: filtered.slice(-limit).reverse() });
+    const counts = {
+      all: logStore.entries.length,
+      info: logStore.entries.filter((l) => l.type === 'info').length,
+      warn: logStore.entries.filter((l) => l.type === 'warn').length,
+      error: logStore.entries.filter((l) => l.type === 'error').length,
+    };
+    res.json({
+      total: filtered.length,
+      counts,
+      logs: filtered.slice(-limit).reverse(),
+    });
   });
 
   // ── Log file endpoint (raw on-disk log) ──
@@ -2689,6 +3048,33 @@ module.exports = function createAdminRouter(deps = {}) {
       res.json({ ok: true });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  router.get('/api/review/drop/:id/detail', async (req, res) => {
+    try {
+      const drop = await knex('drops')
+        .leftJoin('userData', 'drops.creatorId', 'userData.id')
+        .select(
+          'drops.*',
+          'userData.username as creatorName',
+          'userData.email as creatorEmail'
+        )
+        .where('drops.id', req.params.id)
+        .first();
+
+      if (!drop) return res.status(404).json({ ok: false, error: 'Drop not found' });
+
+      let tags = [];
+      try {
+        tags = Array.isArray(drop.tags) ? drop.tags : JSON.parse(drop.tags || '[]');
+      } catch {
+        tags = [];
+      }
+
+      res.json({ ok: true, drop: { ...drop, tags } });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message || 'Failed to load drop detail' });
     }
   });
 

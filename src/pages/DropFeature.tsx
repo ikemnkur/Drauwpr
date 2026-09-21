@@ -1,4 +1,4 @@
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, redirect } from 'react-router-dom';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { api } from '../lib/api';
@@ -14,7 +14,7 @@ import ShareModal from '../components/ShareModal';
 import DropCelebrationModal from '../components/DropCelebrationModal';
 import XIcon from '@mui/icons-material/X';
 import FacebookIcon from '@mui/icons-material/Facebook';
-import { Tag, HardDrive, ChevronDown, ChevronUp, Film, Image, Timer, Share2, Link2, Check, MessageCircle, Send, AlertTriangle, Calendar, Eye } from 'lucide-react';
+import { Tag, HardDrive, ChevronDown, ChevronUp, Film, Image, Timer, Share2, Link2, Check, MessageCircle, Send, AlertTriangle, Calendar, Eye, X } from 'lucide-react';
 import ExpirationGauge from '../components/ExpirationGauge';
 import { useFuseCountdown } from '../hooks/useFuseCountdown';
 
@@ -397,6 +397,7 @@ export default function DropFeature() {
   const dropDate = new Date(drop.scheduledDropTime);
   const dropExpiryDate = new Date(effectiveExpiresAt);
   const goalNotMet = drop.currentContributions < drop.goalAmount;
+  const isDropExpired = drop.status === 'expired' || (Date.now() > effectiveExpiresAt && goalNotMet);
   const remainingSeconds = goalNotMet
     ? Math.max(0, (effectiveExpiresAt - nowMs) / 1000)
     : fuseTimeMs / 1000;
@@ -937,13 +938,13 @@ export default function DropFeature() {
               </div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-400 mb-1">Drop Expired</p>
-                <h2 className="text-xl font-extrabold text-white">Sorry, this drop has expired</h2>
+                <h2 className="text-xl font-extrabold text-white">Crowdfunding for this drop has expired.</h2>
               </div>
               <div className="bg-[#2a2a3e] border border-[#35354d] rounded-xl px-4 py-3">
-                <p className="text-white font-bold text-sm line-clamp-2">"{drop.title}"</p>
+                <p className="text-white font-bold text-md line-clamp-2">"{drop.title}"</p>
               </div>
               <p className="text-sm text-[#94a3b8]">
-                The goal wasn't reached before the deadline. Any credits contributed have been refunded to everyone who participated.
+                <strong style={{ color: '#f97316' }}>This drop is now buy only.</strong> <br></br>The crowd funding goal wasn't reached before the deadline. Any credits contributed have been refunded to everyone who participated. You can still download the drop for full price.
               </p>
               <div className="flex flex-col gap-2 pt-1">
                 <button
@@ -984,12 +985,21 @@ export default function DropFeature() {
 
       {showDownloadInfoModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
-          <div className="bg-[#1e1e2e] border border-surface-3 rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
+          <div className="relative bg-[#1e1e2e] border border-surface-3 rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
             <div className="h-1.5 w-full bg-gradient-to-r from-brand via-cyan-400 to-brand" />
+            <button
+              type="button"
+              onClick={() => setShowDownloadInfoModal(false)}
+              aria-label="Close"
+              className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-surface-3/60 text-text-muted hover:text-text hover:bg-surface-3 transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
             <div className="px-6 py-6 space-y-4">
               <h3 className="text-lg font-bold text-white">How to unlock this download</h3>
               <p className="text-sm text-[#cbd5e1]">
-                This download should drop/unlock in <span className="font-semibold text-white">{unlockHours} hour{unlockHours === 1 ? '' : 's'}</span> after the donation goal reaches <span className="font-semibold text-white">{unlockThresholdPct}%</span>. It can be sped up by contributing more credits to speed up the countdown.
+                This is a crowd funded download. It should drop/unlock after the donation goal is met.
+                  {/* <span className="font-semibold text-white">{unlockHours} hour{unlockHours === 1 ? '' : 's'}</span> after the donation goal reaches <span className="font-semibold text-white">{unlockThresholdPct}%</span>. It can be sped up by contributing more credits to speed up the countdown. */}
               </p>
               <p className="text-sm text-[#94a3b8]">
                 Current progress: <span className="font-semibold text-white">{goalProgressPct.toFixed(1)}%</span> goal met.
@@ -999,11 +1009,12 @@ export default function DropFeature() {
                 The Drop will expire and be canceled if the donation goal is not met within the specified time. Time remaining: <span className="font-semibold text-white">{Math.round(totalMinutesLeft * 10 / 60) / 10} hours</span>.
               </p>
               <p className="text-sm text-[#cbd5e1]">
-                Become a contributor today to speed up and unlock the drop.
+                Become a contributor today to speed up and unlock the drop, or you can unlock it by paying the full amount and download it immediately.
               </p>
               <div className="pt-2 flex gap-2">
                 <button
                   type="button"
+                  disabled={isDropExpired}
                   onClick={() => {
                     setShowDownloadInfoModal(false);
                     const contributeEl = document.querySelector('[data-contribute-form-anchor]');
@@ -1011,16 +1022,23 @@ export default function DropFeature() {
                       contributeEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     }
                   }}
-                  className="flex-1 py-2.5 rounded-xl bg-brand/20 border border-brand/40 text-brand font-semibold text-sm hover:bg-brand/30 transition"
+                  className={`flex-1 py-2.5 rounded-xl border font-semibold text-sm transition ${isDropExpired
+                    ? 'bg-surface-3 border-surface-3 text-text-muted cursor-not-allowed'
+                    : 'bg-sky-400/20 border-sky-400/40 text-sky-300 hover:bg-sky-400/30'
+                    }`}
                 >
                   Contribute now
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowDownloadInfoModal(false)}
-                  className="flex-1 py-2.5 rounded-xl bg-surface-3 border border-surface-3 text-text-muted hover:text-text transition"
+                  onClick={() => {
+                    // setShowDownloadInfoModal(false);
+                    navigate(`/drop/${drop.id}/buy-download`);
+                   
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-brand/20 border border-brand/40 text-brand font-semibold text-sm hover:bg-brand/30 transition"
                 >
-                  Close
+                  Buy now
                 </button>
               </div>
             </div>

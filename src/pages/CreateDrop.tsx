@@ -64,6 +64,9 @@ export default function CreateDrop() {
   const [submitError, setSubmitError] = useState('');
   const [createdDropId, setCreatedDropId] = useState('');
 
+  const [buyPrice, setBuyPrice] = useState('');
+  
+
   const [isFileDragActive, setIsFileDragActive] = useState(false);
   const [isThumbnailDragActive, setIsThumbnailDragActive] = useState(false);
   const [isTrailerDragActive, setIsTrailerDragActive] = useState(false);
@@ -266,6 +269,7 @@ export default function CreateDrop() {
         mature: isMature,
         goalAmount: Number(goalAmount),
         basePrice: Number(basePrice),
+        buyPrice: buyPrice ? Number(buyPrice) : null,
         scheduledDropTime,
         expiresAt,
         trailerUrl: trailerMode === 'link' ? trailerUrl.trim() || null : null,
@@ -381,6 +385,7 @@ export default function CreateDrop() {
               setTags([]);
               setGoalAmount('');
               setBasePrice('');
+              setBuyPrice('');
               setTrailerMode('link');
               setTrailerUrl('');
               setTrailerFile(null);
@@ -691,9 +696,9 @@ export default function CreateDrop() {
             <DollarSign className="w-4 h-4" /> Pricing &amp; Goal
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs text-text-muted mb-1.5">Spark Goal (credits to activate timer)</label>
+              <label className="block text-xs text-text-muted mb-1.5"> <strong>Goal Price</strong> <br></br>( meeting goal starts countdown)</label>
               <input
                 type="number"
                 min="1000"
@@ -709,15 +714,34 @@ export default function CreateDrop() {
                 </p>
               )}
             </div>
+           
             <div>
-              <label className="block text-xs text-text-muted mb-1.5">Base Price (credits after drop)</label>
+              <label className="block text-xs text-text-muted mb-1.5"> <strong>Buy Price</strong> <br></br> (skip crowdfunding / buy now)</label>
+              <input
+                type="number"
+                min="50"
+                step="1"
+                value={buyPrice}
+                onChange={(e) => setBuyPrice(e.target.value)}
+                placeholder="e.g. 5000"
+                className="w-full bg-surface-2 border border-surface-3 rounded-lg px-3 py-2 text-sm text-text placeholder-text-muted/50 focus:outline-none focus:border-brand"
+              />
+              {buyPrice && (
+                <p className="text-xs text-text-muted mt-1">
+                  ≈ ${(Number(buyPrice) / 1000).toFixed(2)} USD
+                </p>
+              )}
+            </div> 
+            
+            <div>
+              <label className="block text-xs text-text-muted mb-1.5"> <strong>Drop Price</strong> <br></br> (price after crowd funding drop)</label>
               <input
                 type="number"
                 min="50"
                 step="1"
                 value={basePrice}
                 onChange={(e) => setBasePrice(e.target.value)}
-                placeholder="e.g. 5000"
+                placeholder="e.g. 500"
                 className="w-full bg-surface-2 border border-surface-3 rounded-lg px-3 py-2 text-sm text-text placeholder-text-muted/50 focus:outline-none focus:border-brand"
               />
               {basePrice && (

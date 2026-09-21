@@ -49,9 +49,10 @@ export default defineConfig({
         target: 'http://localhost:5000',
         changeOrigin: true,
       },
-      '/admin': {
+      '^/admin-api(?:/|$)': {
         target: 'http://localhost:5000',
         changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/admin-api/, '/admin'),
       },
     },
   },

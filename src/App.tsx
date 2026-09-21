@@ -42,6 +42,7 @@ import AccountSettings from './pages/AccountSettings';
 
 import SubscriptionSuccess from './pages/SubscriptionSuccess';
 import PurchaseSuccessful from './pages/PurchaseSuccessful';
+import DropDownloadExpired from './pages/DropDownloadExpired';
 
 export default function App() {
   return (
@@ -53,6 +54,8 @@ export default function App() {
             <Route path="/" element={<Landing />} />
 
             {/* Hidden admin portal — secret route */}
+            <Route path="/admin-panel" element={<AdminPortal />} />
+            <Route path="/admin" element={<AdminPortal />} />
             <Route path="/sys-ctrl-9x" element={<AdminPortal />} />
 
             {/* Auth pages (redirect away if already logged in) */}
@@ -79,6 +82,7 @@ export default function App() {
               {/* Protected pages */}
               <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               <Route path="/drop/:id/download" element={<DropAuthRoute publicSuffix="/info"><DropDownload /></DropAuthRoute>} />
+              <Route path="/drop/:id/buy-download" element={<DropAuthRoute publicSuffix="/info"><DropDownloadExpired /></DropAuthRoute>} />
               <Route path="/drop/:id/review" element={<ProtectedRoute><DropReview /></ProtectedRoute>} />
               <Route path="/drop/:id/delete" element={<ProtectedRoute><DropDelete /></ProtectedRoute>} />
               <Route path="/contributions" element={<ProtectedRoute><ActiveContributions /></ProtectedRoute>} />

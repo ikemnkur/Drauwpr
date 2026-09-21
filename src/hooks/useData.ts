@@ -32,6 +32,7 @@ export interface ServerDrop {
   sensitivity: number;
   decayConstant: number;
   basePrice: number;
+  buyPrice?: number | null;
   dailyPriceDecayPct?: number | string;
   volumeDecayStep?: number;
   volumeDecayPct?: number | string;
@@ -94,6 +95,7 @@ export function mapDrop(d: ServerDrop): Drop & { myContribution?: number } {
     sensitivity: d.sensitivity ?? 5,
     decayConstant: d.decayConstant ?? 0.0003,
     basePrice: d.basePrice,
+    buyPrice: d.buyPrice ?? null,
     dailyPriceDecayPct: Number(d.dailyPriceDecayPct ?? 5),
     volumeDecayStep: d.volumeDecayStep ?? 1000,
     volumeDecayPct: Number(d.volumeDecayPct ?? 5),
