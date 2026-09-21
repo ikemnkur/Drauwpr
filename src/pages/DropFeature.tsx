@@ -1,4 +1,4 @@
-import { useParams, Link, useNavigate, redirect } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { api } from '../lib/api';
@@ -421,8 +421,6 @@ export default function DropFeature() {
     ? Math.floor(drop.currentContributions / drop.contributorCount)
     : 0;
   const goalProgressPct = Math.min(100, (drop.currentContributions / Math.max(1, drop.goalAmount)) * 100);
-  const unlockThresholdPct = Math.round(Math.max(0, Math.min(1, drop.expiryThreshold ?? 1)) * 100);
-  const unlockHours = Math.max(1, Math.ceil((goalNotMet ? baseFuseTimeMs : fuseTimeMs) / 3_600_000));
 
   const projectedDropDate = new Date(nowMs + (fuseTimeMs / Math.max(1, drop.burnRate)));
   const createdDate = new Date(drop.createdAt);

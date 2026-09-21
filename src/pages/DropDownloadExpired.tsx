@@ -5,31 +5,10 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
 import { mapDrop, type ServerDrop } from '../hooks/useData';
 import PriceDisplay from '../components/PriceDisplay';
-import ContributorList from '../components/ContributorList';
-import ReviewForm from '../components/ReviewForm';
-import type { Drop, Contributor, Review } from '../types';
-import { Download, Tag, HardDrive, ThumbsUp, ThumbsDown, Star, Check, Loader2, Lock, ChevronDown, ChevronUp, Share2, Link2,  MessageCircle, Send, Calendar } from 'lucide-react';
+import type { Drop } from '../types';
+import { Download, Tag, HardDrive, Check, Loader2, Lock, ChevronDown, ChevronUp, Share2, Link2, MessageCircle, Send, Calendar } from 'lucide-react';
 import XIcon from '@mui/icons-material/X';
 import FacebookIcon from '@mui/icons-material/Facebook';
-
-interface ServerContributor {
-  userId: string;
-  username: string;
-  avatar: string | null;
-  totalAmount: number;
-  lastContribution: string;
-}
-
-interface ServerReview {
-  id: string;
-  userId: string;
-  username: string;
-  avatar: string | null;
-  comment: string;
-  rating: number;
-  liked: boolean | null;
-  created_at: string;
-}
 
 interface PricePreview {
   basePrice: number;
@@ -57,16 +36,12 @@ export default function DropDownloadExpired() {
   const navigate = useNavigate();
   const localDrop = drops.find((d) => d.id === id);
   const [fetchedDrop, setFetchedDrop] = useState<Drop | null>(null);
-  const [contributors, setContributors] = useState<Contributor[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [pricePreview, setPricePreview] = useState<PricePreview | null>(null);
   const [dlState, setDlState] = useState<'idle' | 'purchasing' | 'downloading' | 'done' | 'free'>('idle');
   const [dlError, setDlError] = useState<string | null>(null);
   const [showPriceDetail, setShowPriceDetail] = useState(false);
   const [copiedInline, setCopiedInline] = useState(false);
-  const [downloadTimestamp, setDownloadTimestamp] = useState<number | null>(null);
-  const [currentTime, setCurrentTime] = useState(Date.now());
 
   const drop = localDrop ?? fetchedDrop;
   const isReleased = drop?.status === 'dropped' || drop?.status === 'expired';
@@ -85,38 +60,6 @@ export default function DropDownloadExpired() {
       );
     }
 
-    promises.push(
-      api.get<ServerContributor[]>(`/api/drops/${id}/contributors`)        .then((rows) => {
-          if (cancelled) return;
-          setContributors(rows.map((c) => ({
-            id: c.userId,
-            username: c.username,
-            avatar: c.avatar || '',
-            amount: c.totalAmount,
-            timestamp: new Date(c.lastContribution).getTime(),
-          })));
-        })
-        .catch(() => {})
-    );
-
-    promises.push(
-      api.get<ServerReview[]>(`/api/drops/${id}/reviews`)
-        .then((rows) => {
-          if (cancelled) return;
-          setReviews(rows.map((r) => ({
-            id: r.id,
-            userId: r.userId,
-            username: r.username,
-            avatar: r.avatar || '',
-            comment: r.comment,
-            liked: r.liked,
-            rating: r.rating,
-            timestamp: new Date(r.created_at).getTime(),
-          })));
-        })
-        .catch(() => {})
-    );
-
     Promise.all(promises).finally(() => {
       if (!cancelled) setLoading(false);
     });
@@ -129,26 +72,7 @@ export default function DropDownloadExpired() {
     return () => { cancelled = true; };
   }, [id, localDrop]);
 
-  // Load download timestamp from localStorage
-  useEffect(() => {
-    if (!id) return;
-    const stored = localStorage.getItem(`drop-download-${id}`);
-    if (stored) {
-      const timestamp = parseInt(stored, 10);
-      if (!isNaN(timestamp)) {
-        setDownloadTimestamp(timestamp);
-      }
-    }
-  }, [id]);
-
-  // Update current time every second for countdown
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTime(Date.now());
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
+  // Redirect away if the drop isn't purchasable
   useEffect(() => {
     if (!drop || !id) return;
     if (drop.status !== 'dropped' && drop.status !== 'expired') {
@@ -209,7 +133,6 @@ export default function DropDownloadExpired() {
       document.body.removeChild(a);
       setDlState('done');
       const timestamp = Date.now();
-      setDownloadTimestamp(timestamp);
       if (id) {
         localStorage.setItem(`drop-download-${id}`, timestamp.toString());
       }
@@ -223,53 +146,6 @@ export default function DropDownloadExpired() {
     }
     
   }
-
-  const avgRating = reviews.length > 0
-    ? Math.round(reviews.reduce((s, r) => s + r.rating, 0) / reviews.length)
-    : (drop.avgRating ?? 0);
-  const likes = reviews.length > 0
-    ? reviews.filter((r) => r.liked === true).length
-    : drop.likeCount;
-  const dislikes = reviews.length > 0
-    ? reviews.filter((r) => r.liked === false).length
-    : drop.dislikeCount;
-  const reviewCount = reviews.length > 0 ? reviews.length : drop.reviewCount;
-
-  // Check if user can review (must have downloaded and waited 5 minutes)
-  const hasDownloaded = downloadTimestamp !== null || pricePreview?.alreadyDownloaded;
-  const REVIEW_DELAY_MS = 5 * 60 * 1000; // 5 minutes
-  const timeElapsedMs = downloadTimestamp ? currentTime - downloadTimestamp : 0;
-  const canReviewNow = hasDownloaded && timeElapsedMs >= REVIEW_DELAY_MS;
-  const timeRemainingMs = hasDownloaded ? Math.max(0, REVIEW_DELAY_MS - timeElapsedMs) : 0;
-  const minutesRemaining = Math.ceil(timeRemainingMs / 60000);
-  const secondsRemaining = Math.ceil((timeRemainingMs % 60000) / 1000);
-
-  const handleReviewSubmit = async (data: { comment: string; liked: boolean | null; rating: number }) => {
-    try {
-      const res = await api.post<{ id: string }>(`/api/drops/${id}/reviews`, data);
-      setReviews((prev) => [{
-        id: res.id,
-        userId: 'me',
-        username: 'You',
-        avatar: '',
-        comment: data.comment,
-        liked: data.liked,
-        rating: data.rating,
-        timestamp: Date.now(),
-      }, ...prev]);
-    } catch {
-      setReviews((prev) => [{
-        id: `r${Date.now()}`,
-        userId: 'me',
-        username: 'You',
-        avatar: '',
-        comment: data.comment,
-        liked: data.liked,
-        rating: data.rating,
-        timestamp: Date.now(),
-      }, ...prev]);
-    }
-  };
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
