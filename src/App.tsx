@@ -12,6 +12,7 @@ import DropReview from './pages/DropReview';
 import DropDelete from './pages/DropDelete';
 import ActiveContributions from './pages/ActiveContributions';
 import Login from './pages/Login';
+import Logout from './pages/Logout';
 import Register from './pages/Register';
 import Account from './pages/Account';
 import BuyCredits from './pages/BuyCredits';
@@ -54,13 +55,14 @@ export default function App() {
             <Route path="/" element={<Landing />} />
 
             {/* Hidden admin portal — secret route */}
-            <Route path="/admin-panel" element={<AdminPortal />} />
+            {/* <Route path="/admin-panel" element={<AdminPortal />} />
             <Route path="/admin" element={<AdminPortal />} />
-            <Route path="/sys-ctrl-9x" element={<AdminPortal />} />
+            <Route path="/sys-ctrl-9x" element={<AdminPortal />} /> */}
 
             {/* Auth pages (redirect away if already logged in) */}
             <Route element={<Layout />}>
               <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+              <Route path="/logout" element={<Logout />} />
               <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
 
               {/* Public pages inside layout */}

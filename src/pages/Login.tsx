@@ -182,6 +182,12 @@ export default function Login() {
     }
   };
 
+  const handleCancel = () => {
+    setStep('credentials');
+    // start the logout process here, e.g., call a logout function or redirect to a logout route
+    navigate('/logout'); // Example: redirect to a logout route
+  };  
+
   const statusStyles = {
     success: 'bg-green-500/10 border-green-500/30 text-green-400',
     error: 'bg-danger/10 border-danger/30 text-danger',
@@ -319,6 +325,10 @@ export default function Login() {
               <button type="button" onClick={() => setShowRecovery(true)}
                 className="w-full text-xs text-text-muted hover:text-brand text-center">
                 Use a recovery code instead
+              </button>
+              <button type="button" onClick={handleCancel}
+                className="w-full text-xs text-text-muted hover:text-brand text-center">
+                Cancel
               </button>
             </form>
           ) : (

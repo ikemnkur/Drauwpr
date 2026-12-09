@@ -4251,16 +4251,16 @@ async function verifyTxOnChain(currency, txHash) {
   // ─────────────────────────────────────────────────────────────
   //  PRIMARY: Try TATUM API first
   // ─────────────────────────────────────────────────────────────
-  if (TATUM_API_KEY) {
-    try {
-      liveTxs = await fetchTatumTransactions(sym, receiver, 50);
-      source = 'TATUM';
-      console.log(`✅ TATUM: Fetched ${liveTxs.length} ${sym} transactions for verification`);
-    } catch (tatumError) {
-      console.warn(`⚠️ TATUM failed for ${sym} verification, using fallback:`, tatumError.message);
-      liveTxs = []; // Reset for fallback
-    }
-  }
+  // if (TATUM_API_KEY) {
+  //   try {
+  //     liveTxs = await fetchTatumTransactions(sym, receiver, 50);
+  //     source = 'TATUM';
+  //     console.log(`✅ TATUM: Fetched ${liveTxs.length} ${sym} transactions for verification`);
+  //   } catch (tatumError) {
+  //     console.warn(`⚠️ TATUM failed for ${sym} verification, using fallback:`, tatumError.message);
+  //     liveTxs = []; // Reset for fallback
+  //   }
+  // }
 
   // ─────────────────────────────────────────────────────────────
   //  FALLBACK: Use legacy APIs if TATUM fails or not configured
@@ -4577,87 +4577,87 @@ const CURRENCIES = [
   { symbol: 'SOL', name: 'Solana', coinId: 'solana', address: 'qaSpvAumg2L3LLZA8qznFtbrRKYMP1neTGqpNgtCPaU' },
 ];
 
-// ═══════════════════════════════════════════════════════════════
-//  TATUM API INTEGRATION (Primary method for crypto transactions)
-// ═══════════════════════════════════════════════════════════════
+// // ═══════════════════════════════════════════════════════════════
+// //  TATUM API INTEGRATION (Primary method for crypto transactions)
+// // ═══════════════════════════════════════════════════════════════
 
-const TATUM_API_KEY = process.env.TATUM_API_KEY || '';
-if (!TATUM_API_KEY) {
-  console.warn('⚠️ Warning: TATUM_API_KEY not set. Falling back to legacy APIs only.');
-}
+// const TATUM_API_KEY = process.env.TATUM_API_KEY || '';
+// if (!TATUM_API_KEY) {
+//   console.warn('⚠️ Warning: TATUM_API_KEY not set. Falling back to legacy APIs only.');
+// }
 
-// Tatum API base URL
-const TATUM_BASE_URL = 'https://api.tatum.io/v3';
+// // Tatum API base URL
+// const TATUM_BASE_URL = 'https://api.tatum.io/v3';
 
-/**
- * Fetch transaction history for an address using TATUM API (Primary Method)
- * @param {string} chain - Chain symbol: BTC, LTC, ETH, SOL
- * @param {string} address - Wallet address
- * @param {number} limit - Max transactions to fetch
- * @returns {Promise<Array>} Normalized transaction array
- */
-async function fetchTatumTransactions(chain, address, limit = 100) {
-  if (!TATUM_API_KEY) {
-    throw new Error('TATUM_API_KEY not configured');
-  }
+// /**
+//  * Fetch transaction history for an address using TATUM API (Primary Method)
+//  * @param {string} chain - Chain symbol: BTC, LTC, ETH, SOL
+//  * @param {string} address - Wallet address
+//  * @param {number} limit - Max transactions to fetch
+//  * @returns {Promise<Array>} Normalized transaction array
+//  */
+// async function fetchTatumTransactions(chain, address, limit = 100) {
+//   if (!TATUM_API_KEY) {
+//     throw new Error('TATUM_API_KEY not configured');
+//   }
 
-  const chainMap = {
-    BTC: 'bitcoin',
-    LTC: 'litecoin',
-    ETH: 'ethereum',
-    SOL: 'solana'
-  };
+//   const chainMap = {
+//     BTC: 'bitcoin',
+//     LTC: 'litecoin',
+//     ETH: 'ethereum',
+//     SOL: 'solana'
+//   };
 
-  const tatumChain = chainMap[chain];
-  if (!tatumChain) {
-    throw new Error(`Unsupported chain for TATUM: ${chain}`);
-  }
+//   const tatumChain = chainMap[chain];
+//   if (!tatumChain) {
+//     throw new Error(`Unsupported chain for TATUM: ${chain}`);
+//   }
 
-  try {
-    // Tatum API endpoints vary by chain
-    let url;
-    let params = { pageSize: Math.min(50, limit) };
+//   try {
+//     // Tatum API endpoints vary by chain
+//     let url;
+//     let params = { pageSize: Math.min(50, limit) };
 
-    switch (chain) {
-      case 'BTC':
-      case 'LTC':
-        url = `${TATUM_BASE_URL}/${tatumChain}/transaction/address/${address}`;
-        params.pageSize = Math.min(50, limit);
-        break;
-      case 'ETH':
-        url = `${TATUM_BASE_URL}/ethereum/account/transaction/${address}`;
-        params.pageSize = Math.min(50, limit);
-        break;
-      case 'SOL':
-        url = `${TATUM_BASE_URL}/solana/account/transaction/${address}`;
-        params.limit = Math.min(50, limit);
-        break;
-      default:
-        throw new Error(`Unsupported chain: ${chain}`);
-    }
+//     switch (chain) {
+//       case 'BTC':
+//       case 'LTC':
+//         url = `${TATUM_BASE_URL}/${tatumChain}/transaction/address/${address}`;
+//         params.pageSize = Math.min(50, limit);
+//         break;
+//       case 'ETH':
+//         url = `${TATUM_BASE_URL}/ethereum/account/transaction/${address}`;
+//         params.pageSize = Math.min(50, limit);
+//         break;
+//       case 'SOL':
+//         url = `${TATUM_BASE_URL}/solana/account/transaction/${address}`;
+//         params.limit = Math.min(50, limit);
+//         break;
+//       default:
+//         throw new Error(`Unsupported chain: ${chain}`);
+//     }
 
-    console.log(`🔄 TATUM: Fetching ${chain} transactions for ${address.slice(0, 10)}...`);
+//     console.log(`🔄 TATUM: Fetching ${chain} transactions for ${address.slice(0, 10)}...`);
 
-    const { data } = await axios.get(url, {
-      headers: { 'x-api-key': TATUM_API_KEY },
-      params,
-      timeout: 15000
-    });
+//     const { data } = await axios.get(url, {
+//       headers: { 'x-api-key': TATUM_API_KEY },
+//       params,
+//       timeout: 15000
+//     });
 
-    // Normalize Tatum response to our standard format
-    return normalizeTatumResponse(chain, address, data);
+//     // Normalize Tatum response to our standard format
+//     return normalizeTatumResponse(chain, address, data);
 
-  } catch (error) {
-    if (error.response?.status === 429) {
-      console.warn(`⚠️ TATUM rate limit exceeded for ${chain}`);
-    } else if (error.response?.status === 403) {
-      console.warn(`⚠️ TATUM API key invalid or expired for ${chain}`);
-    } else {
-      console.warn(`⚠️ TATUM API error for ${chain}:`, error.message);
-    }
-    throw error;
-  }
-}
+//   } catch (error) {
+//     if (error.response?.status === 429) {
+//       console.warn(`⚠️ TATUM rate limit exceeded for ${chain}`);
+//     } else if (error.response?.status === 403) {
+//       console.warn(`⚠️ TATUM API key invalid or expired for ${chain}`);
+//     } else {
+//       console.warn(`⚠️ TATUM API error for ${chain}:`, error.message);
+//     }
+//     throw error;
+//   }
+// }
 
 /**
  * Safely convert various timestamp formats to MySQL datetime string
@@ -6195,21 +6195,21 @@ async function FetchRecentTransactionsCronByChain(cryptoChain) {
     let rows = [];
     let source = 'unknown';
 
-    // ═══════════════════════════════════════════════════════════════
-    //  PRIMARY: Try TATUM API first
-    // ═══════════════════════════════════════════════════════════════
-    if (TATUM_API_KEY) {
-      try {
-        rows = await fetchTatumTransactions(chain, address, limit);
-        source = 'TATUM';
-        console.log(`✅ TATUM: Fetched ${rows.length} ${chain} transactions`);
-      } catch (tatumError) {
-        console.warn(`⚠️ TATUM failed for ${chain}, falling back to legacy APIs:`, tatumError.message);
-        rows = []; // Reset for fallback
-      }
-    } else {
-      console.log(`⚠️ TATUM_API_KEY not set, using legacy APIs for ${chain}`);
-    }
+    // // ═══════════════════════════════════════════════════════════════
+    // //  PRIMARY: Try TATUM API first
+    // // ═══════════════════════════════════════════════════════════════
+    // if (TATUM_API_KEY) {
+    //   try {
+    //     rows = await fetchTatumTransactions(chain, address, limit);
+    //     source = 'TATUM';
+    //     console.log(`✅ TATUM: Fetched ${rows.length} ${chain} transactions`);
+    //   } catch (tatumError) {
+    //     console.warn(`⚠️ TATUM failed for ${chain}, falling back to legacy APIs:`, tatumError.message);
+    //     rows = []; // Reset for fallback
+    //   }
+    // } else {
+    //   console.log(`⚠️ TATUM_API_KEY not set, using legacy APIs for ${chain}`);
+    // }
 
     // ═══════════════════════════════════════════════════════════════
     //  FALLBACK: Use legacy APIs if TATUM fails or is not configured

@@ -15,13 +15,12 @@ interface SubscriptionLevelResponse {
 }
 
 export default function Account() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [subscriptionLevel, setSubscriptionLevel] = useState<MembershipLevel>((user?.accountPlan ?? 'free').toLowerCase() as MembershipLevel);
 
-  const handleSignOut = async () => {
-    await logout();
-    navigate('/login');
+  const handleSignOut = () => {
+    navigate('/logout');
   };
 
   if (!user) {

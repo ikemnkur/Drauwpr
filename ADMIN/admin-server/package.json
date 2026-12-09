@@ -1,0 +1,24 @@
+{
+  "name": "aggreg8r-admin-server",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Standalone admin/moderation API for Aggreg8r (separate process from the main server).",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/",
+    "make-admin": "node scripts/make-admin.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "knex": "^3.1.0",
+    "mysql2": "^3.15.1",
+    "otplib": "^11.0.1",
+    "stripe": "^19.3.0"
+  }
+}
