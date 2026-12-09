@@ -14,7 +14,7 @@ import {
   Crown,
   Lock,
 } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
@@ -285,11 +285,15 @@ export default function CreateDrop() {
         const token = localStorage.getItem('drauwper_token');
         const form = new FormData();
         form.append('banner', bannerFile);
-        await fetch(`${API_BASE}/api/drops/${dropId}/banner`, {
+        const response = await fetch(`${API_BASE}/api/drops/${dropId}/banner`, {
           method: 'POST',
           headers: token ? { Authorization: `Bearer ${token}` } : {},
           body: form,
         });
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new Error(body.error || body.message || 'Banner upload failed');
+        }
       }
 
       // 3. Upload trailer video if selected
@@ -342,7 +346,10 @@ export default function CreateDrop() {
 
       setSubmitted(true);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to create drop';
+      const serverError = err instanceof ApiError && err.data && typeof err.data === 'object'
+        ? (err.data as { error?: unknown }).error
+        : null;
+      const msg = typeof serverError === 'string' && serverError ? serverError : err instanceof Error ? err.message : 'Failed to create drop';
       setSubmitError(msg);
     } finally {
       setSubmitting(false);
@@ -852,7 +859,7 @@ export default function CreateDrop() {
         {/* ── Submit ── */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 pb-8">
           {submitError && (
-            <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 w-full sm:w-auto">
+            <p role="alert" className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 w-full sm:w-auto">
               {submitError}
             </p>
           )}

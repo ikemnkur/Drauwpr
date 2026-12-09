@@ -79,7 +79,7 @@ export default function Login() {
         setStep('email_verification');
         void handleResendCode(email);
       } else {
-        setError(err instanceof ApiError ? err.message : 'Login failed. Please try again.');
+        setError(err instanceof ApiError && err.status === 401 ? 'Incorrect email or password.' : err instanceof ApiError ? err.message : 'Login failed. Please try again.');
       }
     } finally {
       setLoading(false);

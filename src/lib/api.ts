@@ -82,7 +82,7 @@ class ApiClient {
 
     const data = await res.json();
 
-    if (isTokenExpiredPayload(data) || res.status === 401) {
+    if (path !== '/api/auth/login' && (isTokenExpiredPayload(data) || res.status === 401)) {
       forceClientLogout(String((data as { message?: string })?.message || 'Invalid or expired token'));
       throw new ApiError('Invalid or expired token', 401, data);
     }
