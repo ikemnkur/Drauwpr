@@ -314,7 +314,8 @@ export default function DropDownloadExpired() {
  {/* Expired-purchase notice */}
       {drop.status === 'expired' && (
         <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 text-sm text-yellow-300">
-          This drop either expired before its goal was met or is eligible for contribution-skipping downloads. So you can buy it at full price — no contributor, time, or volume discounts apply.
+          This drop is available for download: 
+          Since either it expired before its goal was met or is eligible for contribution-skipping downloads. Download it now at full price (no discounts).
         </div>
       )}
        {/* Share box */}

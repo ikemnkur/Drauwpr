@@ -28,9 +28,9 @@ export default function Login() {
       <form onSubmit={submit} className="w-full max-w-sm rounded-card border border-line bg-surface p-6 shadow-xl">
         <div className="mb-5 flex items-center gap-2">
           <ShieldCheck className="h-6 w-6 text-accent" />
-          <h1 className="text-lg font-semibold">Aggreg8r Admin</h1>
+          <h1 className="text-lg font-semibold">Drauwper Admin</h1>
         </div>
-        <p className="mb-5 text-sm text-ink-2">Sign in with your Aggreg8r account. Access is limited to admin staff.</p>
+        <p className="mb-5 text-sm text-ink-2">Sign in with your Drauwper account. Access is limited to admin staff.</p>
 
         <div className="space-y-4">
           <label className="block text-sm">

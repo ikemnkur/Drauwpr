@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Grants (or revokes) admin access to the admin portal for an existing Aggreg8r account.
+ * Grants (or revokes) admin access to the admin portal for an existing Drauwper account.
  *
  *   node scripts/make-admin.js you@example.com           # grant
  *   node scripts/make-admin.js you@example.com --revoke  # deactivate

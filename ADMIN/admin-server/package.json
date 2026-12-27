@@ -1,8 +1,8 @@
 {
-  "name": "aggreg8r-admin-server",
+  "name": "Drauwper-admin-server",
   "private": true,
   "version": "0.1.0",
-  "description": "Standalone admin/moderation API for Aggreg8r (separate process from the main server).",
+  "description": "Standalone admin/moderation API for Drauwper (separate process from the main server).",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

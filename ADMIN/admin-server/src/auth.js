@@ -24,7 +24,7 @@ function createLoginLimiter({ max = MAX_ATTEMPTS, windowMs = WINDOW_MS, now = ()
 /**
  * Admin authentication.
  *
- * Admins are normal Aggreg8r accounts (same email/password, optional 2FA) that also have an active
+ * Admins are normal Drauwper accounts (same email/password, optional 2FA) that also have an active
  * `admin` row in the archiveStaff table. Data access is injected so the logic is testable:
  *   users.findByEmail(email) -> { id, username, email, passwordHash, isBanned, twoFactorEnabled, twoFactorSecret } | null
  *   users.findById(id)       -> { id, username, email, isBanned } | null

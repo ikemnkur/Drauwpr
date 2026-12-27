@@ -2,6 +2,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { api } from '../lib/api';
+import { toYouTubeEmbed } from '../lib/youtube';
 import { mapDrop, type ServerDrop } from '../hooks/useData';
 import type { Drop, Contributor } from '../types';
 import AnalogClock from '../components/AnalogClock';
@@ -301,7 +302,6 @@ export default function DropFeature() {
           .catch(() => { if (!cancelled) setNotFound(true); })
       );
     }
-
     promises.push(
       api.get<ServerContributor[]>(`/api/drops/${id}/contributors`)
         .then((rows) => {
@@ -1059,20 +1059,4 @@ export default function DropFeature() {
       )}
     </div>
   );
-}
-
-function toYouTubeEmbed(url: string): string {
-  if (!url) return '';
-  try {
-    const u = new URL(url);
-    let videoId = '';
-    if (u.hostname.includes('youtu.be')) {
-      videoId = u.pathname.slice(1);
-    } else {
-      videoId = u.searchParams.get('v') || '';
-    }
-    return videoId ? `https://www.youtube.com/embed/${encodeURIComponent(videoId)}` : '';
-  } catch {
-    return '';
-  }
 }

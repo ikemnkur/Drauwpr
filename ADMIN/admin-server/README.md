@@ -1,4 +1,4 @@
-# Aggreg8r admin: `admin-server` + `admin-portal`
+# Drauwper admin: `admin-server` + `admin-portal`
 
 The admin/moderation panel now runs as its own service, separate from the main API server:
 
@@ -31,7 +31,7 @@ hosted elsewhere, build it with `VITE_API_URL=https://admin-api.example.com` and
 
 ## Access
 
-Admins are normal Aggreg8r accounts (same email, password and optional 2FA) that also have an active `admin` row in the
+Admins are normal Drauwper accounts (same email, password and optional 2FA) that also have an active `admin` row in the
 `archiveStaff` table. The same table backs the archive staff portal (`staff-portal/`), where admins can also manage staff.
 
 * Grant: `npm run make-admin -- you@example.com` (revoke with `--revoke`).

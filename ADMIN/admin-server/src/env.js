@@ -25,7 +25,7 @@ function loadConfig() {
     jwtSecret: adminJwtSecret(),
     jwtExpiresIn: process.env.ADMIN_JWT_EXPIRES_IN || '8h',
     corsOrigins: origins,
-    dbName: process.env.DB_NAME || 'Aggreg8r',
+    dbName: process.env.DB_NAME || 'Drauwper',
     logFilePath: process.env.ADMIN_LOG_FILE || null,
     serveStatic: process.env.ADMIN_SERVE_STATIC !== 'false',
   };

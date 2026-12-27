@@ -1,9 +1,10 @@
 import { useParams, Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
+import { toYouTubeEmbed } from '../lib/youtube';
 import { mapDrop, type ServerDrop } from '../hooks/useData';
 import type { Drop } from '../types';
-import { Flame, Tag, HardDrive, Users, Star, ArrowRight, CheckCircle2, Download, Percent } from 'lucide-react';
+import { Flame, Tag, HardDrive, Users, Star, ArrowRight, CheckCircle2, Download, Percent, Film, ChevronUp, ChevronDown } from 'lucide-react';
 
 interface PricePreview {
   basePrice: number;
@@ -19,6 +20,7 @@ export default function DropPublicInfo() {
   const [pricePreview, setPricePreview] = useState<PricePreview | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [showTrailer, setShowTrailer] = useState(true);
 
   useEffect(() => {
     if (!id) return;
@@ -57,6 +59,14 @@ export default function DropPublicInfo() {
   const creatorAvatar = drop.creatorAvatar
     ? (/^https?:\/\//i.test(drop.creatorAvatar) ? drop.creatorAvatar : `${API_BASE}${drop.creatorAvatar}`)
     : null;
+
+  const trailerRaw = drop.trailerUrl.trim();
+  const trailerEmbedUrl = toYouTubeEmbed(trailerRaw);
+  const trailerDirectUrl = trailerEmbedUrl || !trailerRaw
+    ? ''
+    : /^https?:\/\//i.test(trailerRaw)
+      ? trailerRaw
+      : `${API_BASE}${trailerRaw.startsWith('/') ? '' : '/'}${trailerRaw}`;
 
   const finalPrice = pricePreview?.finalPrice ?? drop.basePrice;
   const discountPct = pricePreview?.totalDiscountPct ?? 0;
@@ -141,6 +151,36 @@ export default function DropPublicInfo() {
         {/* Description */}
         <p className="text-[#94a3b8] leading-relaxed">{drop.description}</p>
 
+        {/* Trailer */}
+        {(trailerEmbedUrl || trailerDirectUrl) && (
+          <div>
+            <button
+              onClick={() => setShowTrailer((v) => !v)}
+              aria-expanded={showTrailer}
+              className="flex items-center gap-1.5 text-xs text-text-muted hover:text-text transition mb-2"
+            >
+              <Film className="w-3.5 h-3.5" />
+              Trailer
+              {showTrailer ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+            {showTrailer && (
+              <div className="aspect-video bg-surface-2 rounded-2xl overflow-hidden">
+                {trailerEmbedUrl ? (
+                  <iframe
+                    src={trailerEmbedUrl}
+                    title="Drop trailer"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="w-full h-full"
+                  />
+                ) : (
+                  <video src={trailerDirectUrl} controls preload="metadata" className="w-full h-full" />
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Price + stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Price card */}
@@ -165,7 +205,7 @@ export default function DropPublicInfo() {
             )}
             <div className="border-t border-[#35354d] pt-4 text-xs text-[#94a3b8] space-y-1.5">
               <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-green-400 shrink-0" /> Contributor discounts for community burners</div>
-              <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-green-400 shrink-0" /> Time decay — price drops daily</div>
+              {/* <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-green-400 shrink-0" /> Time decay — price drops daily</div> */}
               <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-green-400 shrink-0" /> Instant secure download after purchase</div>
             </div>
           </div>
@@ -175,9 +215,9 @@ export default function DropPublicInfo() {
             <h3 className="text-sm font-semibold text-[#94a3b8] uppercase tracking-wider">Drop Stats</h3>
             <div className="space-y-3">
               {[
-                { icon: <Users className="w-4 h-4 text-orange-400" />, label: 'Contributors', value: drop.contributorCount.toLocaleString() },
-                { icon: <Flame className="w-4 h-4 text-orange-400" />, label: 'Credits Burned', value: drop.currentContributions.toLocaleString() },
-                { icon: <Star className="w-4 h-4 text-orange-400" />, label: 'Avg Rating', value: drop.avgRating ? `${drop.avgRating}%` : '—' },
+                { icon: <Users className="w-4 h-4 text-orange-400" />, label: '# of Contributors', value: drop.contributorCount.toLocaleString() },
+                { icon: <Flame className="w-4 h-4 text-orange-400" />, label: 'Credits Burned for Drop', value: drop.currentContributions.toLocaleString() },
+                { icon: <Star className="w-4 h-4 text-orange-400" />, label: 'Drop Rating', value: drop.avgRating ? `${drop.avgRating}%` : '—' },
                 // { icon: <Download className="w-4 h-4 text-green-400" />, label: 'Downloads', value: drop.downloadCount?.toLocaleString() ?? '—' },
               ].map((s) => (
                 <div key={s.label} className="flex items-center justify-between">
