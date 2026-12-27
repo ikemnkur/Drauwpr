@@ -964,7 +964,7 @@ export default function Explore() {
                 {slides.map((slide) => {
                   const Icon = slide.icon;
                   return (
-                    <div key={slide.id} className="min-w-full px-1 sm:px-2">
+                    // <div key={slide.id} className="min-w-full px-1 sm:px-2">
                       <div className="rounded-2xl bg-surface-2/60 p-4 sm:p-5 border border-surface-3/70 min-h-[28rem]">
                         <div className="mb-4 flex items-center justify-between gap-3">
                           <div>
@@ -989,7 +989,7 @@ export default function Explore() {
                           </div>
                         )}
                       </div>
-                    </div>
+                    // </div>
                   );
                 })}
               </div>

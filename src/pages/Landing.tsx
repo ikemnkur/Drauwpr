@@ -12,12 +12,12 @@ const steps = [
   {
     icon: <Clock className="w-8 h-8 text-orange-500" />,
     title: 'Community Burns Credits',
-    desc: 'Fans contribute credits to accelerate the countdown timer. More burns = faster release.',
+    desc: 'Fans contribute credits (burns) to accelerate the countdown timer. More burns = faster release.',
   },
   {
     icon: <TrendingUp className="w-8 h-8 text-orange-500" />,
     title: 'Momentum Builds',
-    desc: 'Burn rate multiplies as contributors pile in. The clock ticks faster and faster.',
+    desc: 'Countdown accelerates (burn rate) as contributors pile in. The clock ticks faster and faster.',
   },
   {
     icon: <Download className="w-8 h-8 text-green-500" />,
@@ -48,7 +48,7 @@ const stats = [
   { value: '1,000+', label: 'Active Drops' },
   { value: '50K+', label: 'Credits Burned Daily' },
   { value: '10K+', label: 'Community Members' },
-  { value: '99.9%', label: 'Uptime' },
+  { value: '99.9%', label: 'Uptime & Fast Downloads' },
 ];
 
 
@@ -103,9 +103,9 @@ export default function Landing() {
             Drop It When It's Hot
           </div>
           <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold leading-tight mb-6">
-            <span className="bg-gradient-to-r from-orange-400 via-orange-500 to-red-500 bg-clip-text text-transparent">
+            {/* <span className="bg-gradient-to-r from-orange-400 via-orange-500 to-red-500 bg-clip-text text-transparent">
               Lite the Fuse.
-            </span>
+            </span> */}
             <br />
             <span className="bg-gradient-to-r from-orange-400 via-orange-500 to-red-500 bg-clip-text text-transparent">
               Start the Countdown.

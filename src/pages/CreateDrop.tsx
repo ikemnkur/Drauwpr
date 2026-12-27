@@ -765,7 +765,10 @@ export default function CreateDrop() {
           }`}>
           {/* Lock overlay for non-premium */}
           {!isPremium && (
-            <div className="absolute inset-0 rounded-2xl bg-surface/60 backdrop-blur-[1px] flex flex-col items-center justify-center gap-2 z-10">
+            <div
+              onClick={() => { if(confirm('Upgrade to Premium to control expiry behaviour')) { /* redirect to upgrade page */ window.open('/plans', '_blank'); } }}
+              className="absolute inset-0 rounded-2xl bg-surface/60 backdrop-blur-[1px] flex flex-col items-center justify-center gap-2 z-10"
+            >
               <div className="flex items-center gap-2 bg-[#1e1e2e] border border-brand/30 rounded-xl px-4 py-2.5 shadow-lg">
                 <Crown className="w-4 h-4 text-brand" />
                 <span className="text-sm font-semibold text-brand">Premium feature</span>
