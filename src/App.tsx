@@ -28,7 +28,7 @@ import Explore from './pages/Explore';
 import Verification from './pages/Verification';
 import Plans from './pages/Plans';
 import EditProfile from './pages/EditProfile';
-import AdminPortal from './pages/AdminPortal';
+// import AdminPortal from './pages/AdminPortal';
 import ForgotPassword from './pages/ForgotPasswordPage';
 import ResetPassword from './pages/ResetPasswordPage';
 import AdsPromo from './pages/AdsPromo';
