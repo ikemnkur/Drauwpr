@@ -956,7 +956,7 @@ export default function Explore() {
               })}
             </div>
 
-            <div className="overflow-hidden rounded-[28px] border border-surface-3 bg-gradient-to-br from-surface via-surface-2/90 to-surface p-1 sm:py-2">
+            <div className="overflow-hidden rounded-[14px] border border-surface-3 bg-gradient-to-br from-surface via-surface-2/90 to-surface p-1 sm:py-2">
               <div
                 className="flex transition-transform duration-300 ease-out"
                 style={{ transform: `translateX(-${activeSlideIndex * 100}%)` }}
